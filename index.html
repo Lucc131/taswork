@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Taswork</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+
+  <div class="container">
+    <header>
+      <h1 class="logo">Tas<span>work</span></h1>
+      <p class="subtitle">Gerencie suas tarefas com facilidade</p>
+    </header>
+
+    <div class="input-area">
+      <input type="text" id="task-input" placeholder="Nova tarefa..." maxlength="120" />
+      <select id="task-priority">
+        <option value="low">Baixa</option>
+        <option value="medium" selected>Média</option>
+        <option value="high">Alta</option>
+      </select>
+      <button id="add-btn">Adicionar</button>
+    </div>
+
+    <div class="filters">
+      <button class="filter-btn active" data-filter="all">Todas</button>
+      <button class="filter-btn" data-filter="pending">Pendentes</button>
+      <button class="filter-btn" data-filter="done">Concluídas</button>
+    </div>
+
+    <ul id="task-list"></ul>
+
+    <div class="footer-info">
+      <span id="task-count">0 tarefas</span>
+      <button id="clear-done-btn">Limpar concluídas</button>
+    </div>
+  </div>
+
+  <div id="modal-overlay" class="hidden">
+    <div class="modal">
+      <h2>Editar tarefa</h2>
+      <input type="text" id="modal-input" maxlength="120" />
+      <select id="modal-priority">
+        <option value="low">Baixa</option>
+        <option value="medium">Média</option>
+        <option value="high">Alta</option>
+      </select>
+      <div class="modal-actions">
+        <button id="modal-save">Salvar</button>
+        <button id="modal-cancel">Cancelar</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/app.js"></script>
+</body>
+</html>
