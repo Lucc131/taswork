@@ -1,4 +1,4 @@
-const API = 'http://localhost:3000/api/tasks';
+const STORAGE_KEY = 'taswork.tasks.v1';
 
 const taskInput = document.getElementById('task-input');
 const taskPriority = document.getElementById('task-priority');
@@ -18,22 +18,35 @@ let tasks = [];
 let currentFilter = 'all';
 let editingId = null;
 
+function readTasksFromStorage() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveTasksToStorage() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+}
+
 async function loadTasks() {
   try {
-    const res = await fetch(API);
-    tasks = await res.json();
-    render();
+    tasks = readTasksFromStorage();
   } catch {
     tasks = [];
-    render();
   }
+  render();
 }
 
 function generateId() {
   return Date.now().toString(36) + Math.random().toString(36).slice(2);
 }
 
-async function addTask() {
+function addTask() {
   const text = taskInput.value.trim();
   if (!text) {
     shakeInput();
@@ -51,13 +64,9 @@ async function addTask() {
   taskInput.value = '';
   taskPriority.value = 'medium';
 
-  await fetch(API, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(task)
-  });
-
-  await loadTasks();
+  tasks.push(task);
+  saveTasksToStorage();
+  render();
 }
 
 function shakeInput() {
@@ -67,7 +76,7 @@ function shakeInput() {
   taskInput.addEventListener('animationend', () => taskInput.style.animation = '', { once: true });
 }
 
-async function toggleTask(id) {
+function toggleTask(id) {
   const task = tasks.find(t => t.id === id);
   if (!task) return;
 
@@ -77,26 +86,24 @@ async function toggleTask(id) {
     li.addEventListener('animationend', () => li.classList.remove('check-bounce'), { once: true });
   }
 
-  await fetch(`${API}/${id}`, {
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ done: !task.done })
-  });
-
-  await loadTasks();
+  task.done = !task.done;
+  saveTasksToStorage();
+  render();
 }
 
-async function deleteTask(id) {
+function deleteTask(id) {
   const li = taskList.querySelector(`[data-id="${id}"]`)?.closest('.task-item');
   if (li) {
     li.classList.add('removing');
-    li.addEventListener('animationend', async () => {
-      await fetch(`${API}/${id}`, { method: 'DELETE' });
-      await loadTasks();
+    li.addEventListener('animationend', () => {
+      tasks = tasks.filter(t => t.id !== id);
+      saveTasksToStorage();
+      render();
     }, { once: true });
   } else {
-    await fetch(`${API}/${id}`, { method: 'DELETE' });
-    await loadTasks();
+    tasks = tasks.filter(t => t.id !== id);
+    saveTasksToStorage();
+    render();
   }
 }
 
@@ -110,18 +117,19 @@ function openEditModal(id) {
   modalInput.focus();
 }
 
-async function saveEdit() {
+function saveEdit() {
   const text = modalInput.value.trim();
   if (!text) return;
 
-  await fetch(`${API}/${editingId}`, {
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ text, priority: modalPriority.value })
-  });
+  const task = tasks.find(t => t.id === editingId);
+  if (!task) return;
+
+  task.text = text;
+  task.priority = modalPriority.value;
+  saveTasksToStorage();
 
   closeModal();
-  await loadTasks();
+  render();
 }
 
 function closeModal() {
@@ -134,10 +142,10 @@ function closeModal() {
   }, { once: true });
 }
 
-async function clearDone() {
-  const done = tasks.filter(t => t.done);
-  await Promise.all(done.map(t => fetch(`${API}/${t.id}`, { method: 'DELETE' })));
-  await loadTasks();
+function clearDone() {
+  tasks = tasks.filter(t => !t.done);
+  saveTasksToStorage();
+  render();
 }
 
 function getFilteredTasks() {
@@ -189,7 +197,6 @@ function escapeHtml(str) {
 taskList.addEventListener('click', e => {
   const id = e.target.dataset.id;
   if (!id) return;
-  if (e.target.classList.contains('task-checkbox')) toggleTask(id);
   if (e.target.classList.contains('edit-btn')) openEditModal(id);
   if (e.target.classList.contains('delete-btn')) deleteTask(id);
 });
